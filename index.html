@@ -1,0 +1,868 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<meta name="theme-color" content="#f3ecff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="שברים">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>מסע השברים</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: playful, warm, encouraging — a game for a 4th grader, addressed in feminine Hebrew
+   IDEA: a sweets workshop — pies and chocolate bars you cut, color and count, like the worksheet's shapes
+   PICTURE: big tappable fraction drawings (pies, bars) are the heart of every question
+   COLOUR and TYPE: lilac ground, the worksheet's blue/green/orange/red as shape fills, hot-pink accent; Rubik
+   LAYOUT: one centered card column, sticky progress at top, big keypad/answer buttons at the bottom */
+:root{color-scheme:light dark;--bg:light-dark(#f3ecff,#17122b);--card:light-dark(#fff,#241d40);--ink:light-dark(#2a1f4d,#f2eeff);--mute:light-dark(#6d6390,#a99fcf);--line:light-dark(#e3d9fb,#3a3160);--acc:#ff4f8b;--acc2:#7b5cff;--ok:#1fb37a;--bad:#ff5a5a;--b:#4a90d9;--g:#6cc35a;--o:#f4a340;--r:#e8615a;--empty:light-dark(#fff,#2f2752)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+button:focus-visible{outline:3px solid var(--acc2);outline-offset:2px}
+.wrap{max-width:640px;margin:0 auto;padding:16px max(4vw,14px) 40px}
+h1{font-size:clamp(30px,7vw,44px);line-height:1.05;margin:8px 0 4px;font-weight:800;text-wrap:balance}
+h2{font-size:22px;margin:26px 0 10px}
+.sub{color:var(--mute);margin:0 0 16px}
+.card{background:var(--card);border-radius:24px;padding:18px;box-shadow:0 6px 0 var(--line)}
+.big{display:block;width:100%;padding:18px;border-radius:20px;background:var(--acc);color:#fff;font-weight:800;font-size:22px;box-shadow:0 6px 0 #c22a62;transition:transform .1s}
+.big:active{transform:translateY(4px);box-shadow:0 2px 0 #c22a62}
+.big[disabled]{opacity:.45;cursor:default}
+.worlds{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.world{background:var(--card);border-radius:20px;padding:14px;text-align:start;box-shadow:0 5px 0 var(--line);display:flex;flex-direction:column;gap:4px;min-height:132px}
+.world svg{width:48px;height:48px}
+.world b{font-size:17px}.world small{color:var(--mute);font-size:14px}
+.meter{height:8px;border-radius:9px;background:var(--line);overflow:hidden;margin-top:auto}.meter i{display:block;height:100%;background:var(--ok)}
+.namebar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px}
+.namebar input{font:inherit;font-size:16px;padding:8px 12px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);width:130px}
+.shelf{display:flex;flex-wrap:wrap;gap:6px;font-size:30px;min-height:44px}
+.shelf .none{font-size:15px;color:var(--mute)}
+.hist{list-style:none;padding:0;margin:0}.hist li{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line);gap:10px}
+.hist .s{font-weight:800;white-space:nowrap}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:14px}
+.tile{background:var(--bg);border-radius:16px;padding:10px 6px;text-align:center}.tile b{display:block;font-size:26px;line-height:1.1;color:var(--acc2)}.tile small{font-size:13px;color:var(--mute)}
+.fig{position:relative;height:190px;margin:4px 0 6px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.wrow{display:grid;grid-template-columns:minmax(0,1fr) 44px 64px;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}
+.wrow .bar2{grid-column:1/-1;height:8px;border-radius:9px;background:var(--line);overflow:hidden}.wrow .bar2 i{display:block;height:100%;background:var(--ok)}
+.wrow .pc{font-weight:800;text-align:left}.up{color:var(--ok)}.down{color:var(--bad)}.tr{font-size:13px;text-align:left;white-space:nowrap}
+.sync{font-size:13px;color:var(--mute);margin:0 0 10px}
+.cap{font-size:13px;color:var(--mute);margin:0 0 12px}
+@media(max-width:420px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.tip{background:light-dark(#fff4d6,#3a3016);border-radius:16px;padding:12px 14px;margin-top:12px}
+/* game */
+.top{position:sticky;top:0;background:var(--bg);padding:10px 0;z-index:5;display:flex;align-items:center;gap:10px}
+.dots{display:flex;gap:5px;flex:1}.dots i{flex:1;height:12px;border-radius:8px;background:var(--line)}
+.dots i.ok{background:var(--ok)}.dots i.bad{background:var(--bad)}.dots i.cur{background:var(--acc2)}
+.streak{font-weight:800;white-space:nowrap;min-width:52px;text-align:center}
+.x{width:44px;height:44px;border-radius:14px;background:var(--card);font-size:20px}
+.qtag{display:inline-block;font-size:14px;font-weight:600;color:var(--acc2);margin-bottom:6px}
+.qtext{font-size:22px;font-weight:600;margin:0 0 14px;text-wrap:balance}
+.pic{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin:8px 0 16px;direction:ltr}
+.pic svg.pie{width:min(42vw,170px);height:auto}
+.pic svg.bar{width:min(92%,420px);height:auto}
+.pic.multi svg.pie{width:min(28vw,120px)}.pic.multi svg.bar{width:min(44%,220px)}
+.seg{transition:fill .15s}.tap .seg{cursor:pointer}
+.fr{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;line-height:1.1;font-weight:800;direction:ltr}
+.fr b:first-child{border-bottom:3px solid currentColor;padding:0 4px}
+.fr.xl{font-size:44px}
+.mx{display:inline-flex;align-items:center;gap:6px;direction:ltr;font-weight:800}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.opt{background:var(--card);border:3px solid var(--line);border-radius:18px;padding:14px 8px;font-size:22px;min-height:72px;box-shadow:0 4px 0 var(--line);font-weight:600}
+.opt.w{font-size:19px}
+.opt.right{border-color:var(--ok);background:light-dark(#e3fbef,#143a2c)}
+.opt.wrong{border-color:var(--bad);background:light-dark(#ffe6e6,#43191f);animation:shake .35s}
+.three{grid-template-columns:1fr 1fr 1fr}
+.inp{display:flex;justify-content:center;align-items:center;gap:12px;direction:ltr;margin:6px 0 14px}
+.col{display:flex;flex-direction:column;align-items:center;gap:6px}
+.col hr{width:84px;border:0;border-top:4px solid var(--ink);margin:0}
+.box{width:84px;height:66px;border-radius:14px;border:3px dashed var(--mute);background:var(--card);font-size:32px;font-weight:800}
+.box.on{border:3px solid var(--acc2);box-shadow:0 0 0 4px light-dark(#e2dbff,#3b2f7a)}
+.box.whole{height:84px;font-size:40px}
+.pad{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;direction:ltr;margin-bottom:12px}
+.pad button{height:56px;border-radius:14px;background:var(--card);font-size:24px;font-weight:600;box-shadow:0 4px 0 var(--line)}
+.fb{margin-top:14px;border-radius:18px;padding:14px 16px;display:none}
+.fb.show{display:block;animation:pop .3s}
+.fb.good{background:light-dark(#e3fbef,#143a2c)}.fb.oops{background:light-dark(#fff0e0,#3d2a14)}
+.fb h3{margin:0 0 4px;font-size:22px}
+.fb .ex{margin:4px 0 0}
+.next{margin-top:14px}
+/* end */
+.score{font-size:clamp(64px,18vw,110px);font-weight:800;line-height:1;text-align:center;margin:10px 0 0;color:var(--acc)}
+.stars{font-size:46px;text-align:center;letter-spacing:6px}
+.prize{text-align:center;font-size:18px}
+.prize span{font-size:60px;display:block;animation:pop .6s}
+.review li{padding:12px 0;border-bottom:1px solid var(--line);list-style:none}
+.review{padding:4px 18px}
+.conf{position:fixed;top:-20px;width:10px;height:14px;border-radius:3px;z-index:20;animation:fall linear forwards;pointer-events:none}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+@keyframes pop{from{transform:scale(.85);opacity:0}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media(max-width:380px){.opt{font-size:19px}.box{width:70px}.col hr{width:70px}}
+.av{width:44px;height:44px;border-radius:50%;object-fit:cover;flex:none;display:inline-grid;place-items:center;font-weight:800;color:#fff;font-size:18px;overflow:hidden}
+.av.lg{width:96px;height:96px;font-size:38px}
+.av.sm{width:34px;height:34px;font-size:14px}
+.me{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.me .who{flex:1}.me .who b{display:block;font-size:18px}.me .who small{color:var(--mute)}
+.ghost{padding:8px 12px;border-radius:12px;background:var(--card);font-size:15px;box-shadow:0 3px 0 var(--line)}
+.step.fwd{animation:inL .35s cubic-bezier(.2,.8,.2,1)}.step.bwd{animation:inR .35s cubic-bezier(.2,.8,.2,1)}
+@keyframes inL{from{opacity:0;transform:translateX(-48px)}}@keyframes inR{from{opacity:0;transform:translateX(48px)}}
+.step{min-height:calc(100vh - 120px);display:flex;flex-direction:column;gap:14px;padding-top:8px}
+.step h1{margin:6px 0 0}.step .sub{margin:0}
+.hero{display:flex;justify-content:center;gap:6px;margin:18px 0 6px}.hero svg{width:92px;height:92px;animation:bob 3s ease-in-out infinite}
+.hero svg:nth-child(2){animation-delay:.4s;transform:translateY(-14px)}.hero svg:nth-child(3){animation-delay:.8s}
+@keyframes bob{50%{translate:0 -8px}}
+.shead{display:flex;align-items:center;gap:12px;min-height:44px}
+.back{width:44px;height:44px;border-radius:14px;background:var(--card);font-size:22px;box-shadow:0 3px 0 var(--line)}
+.pdots{display:flex;gap:6px;flex:1;justify-content:center;padding-inline-end:56px}.pdots i{width:28px;height:8px;border-radius:6px;background:var(--line)}.pdots i.on{background:var(--acc2)}
+.bigin{font:inherit;font-size:24px;font-weight:600;padding:16px 18px;border-radius:18px;border:3px solid var(--line);background:var(--card);color:var(--ink);width:100%}
+.bigin:focus{outline:none;border-color:var(--acc2)}
+.link{color:var(--mute);text-decoration:underline;font-size:16px;padding:10px;align-self:center}
+.wide{width:100%;padding:16px;font-size:18px;font-weight:600}
+.av.xl{width:150px;height:150px;font-size:56px;align-self:center;cursor:pointer;box-shadow:0 6px 0 var(--line)}
+.photoPick{align-self:center;display:flex;flex-direction:column;align-items:center;gap:8px;cursor:pointer;color:var(--acc2);font-weight:600}
+.invh{display:flex;align-items:center;gap:14px;background:var(--card);border-radius:20px;padding:14px;box-shadow:0 5px 0 var(--line)}.invh p{margin:0;font-size:19px;font-weight:600}
+.pair{display:flex;justify-content:center;align-items:center;gap:6px;margin:20px 0 4px;font-size:30px}
+.ask{background:var(--card);border-radius:20px;padding:14px;margin-bottom:14px;box-shadow:0 5px 0 var(--acc)}
+.ask .row{display:flex;gap:10px;margin-top:12px}.ask .row button{flex:1;padding:12px;border-radius:14px;font-weight:600}
+.toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:14px;font-weight:600;z-index:30;animation:pop .3s;max-width:90vw;text-align:center}
+.frow{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}.frow span.n{flex:1;font-weight:600}
+.frow button{font-size:14px;color:var(--bad);padding:8px 10px;border-radius:10px}
+details.card summary{font-weight:700;cursor:pointer;font-size:17px}
+.wrap{padding-top:max(16px,env(safe-area-inset-top))}
+.install{display:flex;align-items:center;gap:12px;background:var(--card);border-radius:20px;padding:12px 14px;margin-bottom:14px;box-shadow:0 5px 0 var(--line)}
+.install img{width:48px;height:48px;border-radius:12px;flex:none}.install div{flex:1}.install b{display:block}.install small{color:var(--mute);font-size:14px}
+.install .x2{width:36px;height:36px;border-radius:10px;color:var(--mute);font-size:18px}
+.sheet{position:fixed;inset:0;z-index:40;background:#0007;display:flex;align-items:flex-end;justify-content:center}
+.sheet>div{background:var(--card);width:min(100%,560px);border-radius:24px 24px 0 0;padding:22px 20px calc(22px + env(safe-area-inset-bottom));animation:up .3s}
+@keyframes up{from{transform:translateY(40%);opacity:0}}
+.sheet ol{padding-inline-start:22px;margin:10px 0;font-size:18px;line-height:1.7}.sheet .kbd{display:inline-block;background:var(--bg);border-radius:8px;padding:0 8px;font-weight:700}
+.nav{position:fixed;inset:auto 0 0 0;z-index:10;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(3,1fr);padding:6px max(8px,env(safe-area-inset-left)) calc(6px + env(safe-area-inset-bottom));box-shadow:0 -4px 18px light-dark(#2a1f4d14,#0006)}
+.nav button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px;border-radius:14px;font-size:13px;font-weight:600;color:var(--mute);max-width:200px;margin:0 auto;width:100%}
+.nav button span{font-size:24px;line-height:1.1;filter:grayscale(1);opacity:.6}
+.nav button[aria-selected=true]{color:var(--acc2);background:light-dark(#efe9ff,#2f2658)}.nav button[aria-selected=true] span{filter:none;opacity:1}
+body.hasnav .wrap{padding-bottom:110px}
+.streakbox{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+.flame{font-size:30px;font-weight:800;white-space:nowrap}.flame b{color:var(--acc)}
+.streakbox p{margin:0;font-size:15px}
+.days{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:4px;height:120px;align-items:end;margin:6px 0 4px}
+.day{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:3px}
+.day i{display:block;width:100%;max-width:22px;border-radius:6px 6px 3px 3px;background:light-dark(#cfc3f5,#4a3f7a);min-height:4px}
+.day.on i{background:var(--ok)}.day.t small{color:var(--acc);font-weight:800}
+.day .n{font-size:12px;font-weight:600;color:var(--mute)}.day small{font-size:12px;color:var(--mute)}
+.fr2{font-size:13px;color:var(--acc);font-weight:600;margin-inline-start:4px}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;background:var(--card);border-radius:18px;padding:6px;margin:12px 0 16px;position:sticky;top:0;z-index:4}
+.tabs button{padding:10px 4px;border-radius:13px;font-weight:600;font-size:16px}
+.tabs button[aria-selected=true]{background:var(--acc2);color:#fff}
+.form{display:flex;flex-direction:column;gap:12px}
+.form label{display:flex;flex-direction:column;gap:4px;font-weight:600;font-size:15px}
+.form input[type=text],.form input[type=password]{font:inherit;font-size:17px;padding:12px 14px;border-radius:14px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
+.form input:focus{outline:none;border-color:var(--acc2)}
+.seg2{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--bg);border-radius:14px;padding:5px}
+.seg2 button{padding:10px;border-radius:11px;font-weight:600;font-size:15px}.seg2 button[aria-pressed=true]{background:var(--card);box-shadow:0 2px 0 var(--line)}
+.err{color:var(--bad);font-weight:600;min-height:1.5em;margin:0}
+.photo{display:flex;align-items:center;gap:12px}
+.demo{background:light-dark(#fff4d6,#3a3016);border-radius:14px;padding:10px 14px;font-size:14px;margin-bottom:12px}
+.periods{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:14px}
+.periods button{padding:9px;border-radius:12px;background:var(--bg);font-weight:600;font-size:15px}
+.periods button[aria-pressed=true]{background:var(--acc);color:#fff}
+.dist{display:flex;flex-direction:column;gap:5px;margin:8px 0 6px}
+.drow{display:grid;grid-template-columns:34px minmax(0,1fr);gap:8px;align-items:center;font-size:14px}
+.drow>span{text-align:left;font-weight:600;color:var(--mute)}
+.dbar{display:flex;height:24px;align-items:stretch;direction:rtl}
+.dbar i{display:block;min-width:0}.dbar .o{background:light-dark(#cfc3f5,#4a3f7a)}.dbar .m{background:var(--acc)}
+.dbar b{font-size:13px;padding:0 6px;align-self:center;white-space:nowrap}
+.legend{display:flex;gap:14px;font-size:13px;color:var(--mute);flex-wrap:wrap}.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-inline-end:5px;vertical-align:-1px}
+.youare{font-size:18px;font-weight:600;margin:4px 0 12px;text-wrap:balance}
+.youare b{color:var(--acc)}
+.prow{display:grid;grid-template-columns:26px 34px minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}
+.prow.mine{background:light-dark(#fff0f6,#3a1d2e);border-radius:12px;padding-inline:6px}
+.prow .rk{font-weight:800;color:var(--mute);text-align:center}
+.prow .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.prow .st{text-align:left;font-size:14px;color:var(--mute);white-space:nowrap}.prow .st b{color:var(--ink);font-size:17px}
+.code{font-size:34px;font-weight:800;letter-spacing:4px;text-align:center;direction:ltr;margin:6px 0;color:var(--acc2)}
+.loading{color:var(--mute);text-align:center;padding:20px}
+
+[hidden]{display:none!important}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+/* ====== הגדרות חיבור – למלא אחרי יצירת פרויקט ב-Supabase ======
+   כשהשדות ריקים האפליקציה רצה במצב הדגמה (רק במכשיר הזה). */
+window.CONFIG={
+  SUPABASE_URL:'https://wyefpqwbsmgnmjokeyml.supabase.co',
+  SUPABASE_ANON_KEY:'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Ind5ZWZwcXdic21nbm1qb2tleW1sIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU3ODIzMzksImV4cCI6MjExMTM1ODMzOX0.3RNz7DwnSd9N_XRKakTrPE7mE-eXAOa_4JoKiDAuWHo',
+  EMAIL_DOMAIN:'players.fractions-journey.app'
+};
+</script>
+</head>
+<body>
+<div class="wrap">
+  <div id="demoBar" class="demo" hidden>מצב הדגמה: הכול נשמר רק במכשיר הזה, והחברות הן דמויות לדוגמה. <button id="demoInv" style="text-decoration:underline;font-weight:600;font-size:14px">לנסות להיכנס דרך קישור הזמנה של נועה</button></div>
+
+  <section id="auth" hidden>
+    <div class="step" data-s="welcome">
+      <div class="hero" id="hero"></div>
+      <div id="invHead" class="invh" hidden><span id="invAv"></span><p id="invTxt"></p></div>
+      <h1 id="welT">מסע השברים</h1>
+      <p class="sub" id="welS">מתאמנות על שברים, רואות איך מתקדמות, ומשוות עם החברות.</p>
+      <button class="big" data-go="name">בואי נתחיל ✨</button>
+      <button class="ghost wide" data-go="login">כבר יש לי משתמש</button>
+      <button class="link" id="guestBtn">רק להתאמן, בלי הרשמה</button>
+    </div>
+    <div class="step" data-s="name" hidden>
+      <div class="shead"><button class="back" data-back aria-label="חזרה">→</button><div class="pdots"><i class="on"></i><i></i><i></i></div></div>
+      <h1>איך קוראים לך?</h1><p class="sub">זה השם שהחברות יראו</p>
+      <input class="bigin" id="wName" maxlength="14" autocomplete="given-name" enterkeyhint="next">
+      <p class="err" id="eName"></p>
+      <button class="big" id="nName">הבא ←</button>
+    </div>
+    <div class="step" data-s="photo" hidden>
+      <div class="shead"><button class="back" data-back aria-label="חזרה">→</button><div class="pdots"><i class="on"></i><i class="on"></i><i></i></div></div>
+      <h1>רוצה להוסיף תמונה?</h1><p class="sub">כך החברות יזהו אותך בלוח</p>
+      <label class="photoPick"><span id="wAv"></span><span>📷 בחירת תמונה</span><input type="file" id="wPhoto" accept="image/*" hidden></label>
+      <p class="err" id="ePhoto"></p>
+      <button class="big" id="nPhoto">הבא ←</button>
+      <button class="link" id="skipPhoto">דלגי בינתיים</button>
+    </div>
+    <div class="step" data-s="creds" hidden>
+      <div class="shead"><button class="back" data-back aria-label="חזרה">→</button><div class="pdots"><i class="on"></i><i class="on"></i><i class="on"></i></div></div>
+      <h1>שם משתמש וסיסמה</h1><p class="sub">כדי שתוכלי לחזור לכאן מכל מכשיר. כדאי לרשום אותם איפשהו.</p>
+      <form class="form" id="fUp">
+        <label>שם משתמש (בלי רווחים)<input type="text" id="upU" autocomplete="username" maxlength="12" autocapitalize="off" required></label>
+        <label>סיסמה (לפחות 6 תווים)<input type="password" id="upP" autocomplete="new-password" minlength="6" required></label>
+        <p class="err" id="upErr"></p>
+        <button class="big" type="submit">סיום 🎉</button>
+      </form>
+    </div>
+    <div class="step" data-s="done" hidden><div id="doneBox" style="display:flex;flex-direction:column;gap:14px;text-align:center"></div></div>
+    <div class="step" data-s="login" hidden>
+      <div class="shead"><button class="back" data-back aria-label="חזרה">→</button></div>
+      <h1>ברוכה השבה!</h1>
+      <form class="form" id="fIn">
+        <label>שם משתמש<input type="text" id="inU" autocomplete="username" maxlength="12" autocapitalize="off" required></label>
+        <label>סיסמה<input type="password" id="inP" autocomplete="current-password" required></label>
+        <p class="err" id="inErr"></p>
+        <button class="big" type="submit">כניסה</button>
+      </form>
+    </div>
+  </section>
+
+  <section id="home" hidden>
+    <div class="me"><label style="cursor:pointer" title="החלפת תמונה"><span id="meAv"></span><input type="file" id="mePhoto" accept="image/*" hidden></label>
+      <div class="who"><b id="meName"></b><small id="meGroup"></small></div><button class="ghost" id="out">יציאה</button></div>
+
+    <div id="askBox"></div>
+    <div id="pane-play">
+      <div class="install" id="installCard" hidden><img src="icons/icon-192.png" alt=""><div><b>להוסיף למסך הבית</b><small>כמו אפליקציה – נפתח במסך מלא ונשאר מחובר</small></div><button class="ghost" id="installGo">איך?</button><button class="x2" id="installX" aria-label="סגירה">✕</button></div>
+      <button class="big" id="go">🎲 סשן מיקס – מכל הנושאים</button>
+      <h2>או בחרי עולם</h2>
+      <div class="worlds" id="worlds"></div>
+      <div id="tip"></div>
+    </div>
+
+    <div id="pane-board" hidden>
+      <div class="card" id="guestBoard" hidden style="text-align:center"><p style="font-size:18px;margin-top:0">כדי לראות איפה את ביחס לחברות ולהזמין אותן, צריך להירשם.<br>הסשנים ששיחקת עד עכשיו יעברו איתך.</p><button class="big" id="guestReg">להרשמה</button></div>
+      <div id="realBoard">
+        <button class="big" id="share" style="margin-bottom:6px">📨 הזמיני חברות</button>
+        <p class="cap" id="shareMsg" style="text-align:center;min-height:1em"></p>
+        <div class="card">
+          <div class="periods"><button data-p="day" aria-pressed="true">היום</button><button data-p="week" aria-pressed="false">השבוע</button><button data-p="all" aria-pressed="false">מאז ומעולם</button></div>
+          <div id="board"><p class="loading">טוען…</p></div>
+        </div>
+        <details class="card" id="fmanage" style="margin-top:16px"><summary>החברות שלי</summary><div id="flist"></div>
+          <p class="cap" style="margin:12px 0 0">הקישור האישי שלך: <span id="mylink" style="direction:ltr;display:inline-block;word-break:break-all"></span></p></details>
+      </div>
+    </div>
+
+    <div id="pane-prog" hidden>
+      <div class="card" id="progEmpty" hidden style="text-align:center"><p style="font-size:42px;margin:0">📈</p><p style="font-size:18px">כאן תראי איך את מתקדמת לאורך זמן – אחרי הסשן הראשון.</p><button class="big" id="progGo">🎲 לסשן הראשון</button></div>
+      <div class="card" id="prog">
+        <div class="tiles" id="tiles"></div>
+        <div id="chartWrap"><b>הציונים לאורך זמן</b><div class="fig"><svg id="chart" role="img" aria-label="גרף ציונים לאורך זמן"></svg></div><p class="cap">כל נקודה היא סשן. הקו הסגול הוא הממוצע של 5 הסשנים האחרונים בכל רגע.</p></div>
+        <b>הצלחה לפי עולם</b><div id="wstats"></div>
+        <h2 style="font-size:18px">הסשנים האחרונים</h2><ul class="hist" id="hist"></ul>
+      </div>
+    </div>
+  </section>
+
+  <section id="game" hidden>
+    <div class="top"><button class="x" id="quit" aria-label="יציאה">✕</button><div class="dots" id="dots"></div><div class="streak" id="streak"></div></div>
+    <div class="card" id="qcard"></div>
+  </section>
+
+  <section id="end" hidden></section>
+</div>
+<nav class="nav" id="nav" hidden aria-label="תפריט"><button data-tab="play" aria-selected="true"><span>🎯</span>תרגול</button><button data-tab="board" aria-selected="false"><span>👭</span>החברות</button><button data-tab="prog" aria-selected="false"><span>📈</span>ההתקדמות שלי</button></nav>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const R=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=R(0,i);[a[i],a[j]]=[a[j],a[i]]}return a};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const COLORS=['var(--b)','var(--g)','var(--o)','var(--r)'];
+
+/* ---------- words ---------- */
+const SING={2:'חצי',3:'שליש',4:'רבע',5:'חמישית',6:'שישית',7:'שביעית',8:'שמינית',9:'תשיעית',10:'עשירית'};
+const PL={2:'חצאים',3:'שלישים',4:'רבעים',5:'חמישיות',6:'שישיות',7:'שביעיות',8:'שמיניות',9:'תשיעיות',10:'עשיריות'};
+const MASC=['','אחד','שני','שלושה','ארבעה'];
+const FEM=['','אחת','שתי','שלוש','ארבע','חמש','שש','שבע','שמונה','תשע','עשר'];
+const words=(n,d)=>n===1?SING[d]:(d<=4?MASC[n]:FEM[n])+' '+PL[d];
+
+/* ---------- drawing ---------- */
+const F=(n,d,cls='')=>`<span class="fr ${cls}"><b>${n}</b><b>${d}</b></span>`;
+const MX=(w,n,d)=>n===0?`<span class="mx">${w}</span>`:w===0?F(n,d):`<span class="mx">${w} ${F(n,d)}</span>`;
+function pie(d,k,col,tap){
+  let s=`<svg class="pie${tap?' tap':''}" viewBox="0 0 100 100">`;
+  if(d===1)return s+`<circle class="seg" data-i="0" cx="50" cy="50" r="46" fill="${k?col:'var(--empty)'}" stroke="var(--ink)" stroke-width="2"/></svg>`;
+  for(let i=0;i<d;i++){
+    const a0=2*Math.PI*i/d-Math.PI/2,a1=2*Math.PI*(i+1)/d-Math.PI/2;
+    const p=(a)=>`${(50+46*Math.cos(a)).toFixed(2)},${(50+46*Math.sin(a)).toFixed(2)}`;
+    s+=`<path class="seg" data-i="${i}" d="M50,50 L${p(a0)} A46,46 0 0 1 ${p(a1)} Z" fill="${i<k?col:'var(--empty)'}" stroke="var(--ink)" stroke-width="2" stroke-linejoin="round"/>`;
+  }
+  return s+'</svg>';
+}
+function bar(d,k,col,tap){
+  const w=300/d;let s=`<svg class="bar${tap?' tap':''}" viewBox="-3 -3 306 56">`;
+  for(let i=0;i<d;i++)s+=`<rect class="seg" data-i="${i}" x="${(i*w).toFixed(2)}" y="0" width="${w.toFixed(2)}" height="50" fill="${i<k?col:'var(--empty)'}" stroke="var(--ink)" stroke-width="2"/>`;
+  return s+'</svg>';
+}
+const shape=(kind,d,k,col,tap)=>kind==='pie'?pie(d,k,col,tap):bar(d,k,col,tap);
+function wholes(n,d,kind,col){ // n parts out of wholes of d
+  let out=[],left=n;const cnt=Math.max(1,Math.ceil(n/d));
+  for(let i=0;i<cnt;i++){out.push(shape(kind,d,Math.min(d,left),col));left-=d}
+  return `<div class="pic multi">${out.join('')}</div>`;
+}
+
+/* ---------- worlds ---------- */
+const WORLDS=[
+ {id:'read',name:'קוראות ציורים',desc:'איזה שבר צבוע?',icon:pie(4,3,'var(--b)')},
+ {id:'words',name:'מילים ומספרים',desc:'שבע תשיעיות = ?',icon:pie(3,2,'var(--g)')},
+ {id:'riddle',name:'חידות שברים',desc:'המכנה שלי הוא 8…',icon:pie(8,5,'var(--o)')},
+ {id:'one',name:'קטן, שווה או גדול מ-1',desc:'מחסן השברים',icon:pie(6,6,'var(--r)')},
+ {id:'mixed',name:'מספרים מעורבים',desc:'שבר לא-מדומה ← מעורב',icon:pie(2,1,'var(--acc2)')},
+];
+
+/* ---------- question generators ---------- */
+// each returns {world,tag,html,type:'mc'|'input'|'shade', ...}
+function mcOpts(correct,cands,fmt,cls=''){
+  const seen=new Set([correct]);const list=[correct];
+  for(const c of shuf(cands)){if(list.length>=4)break;if(!seen.has(c)){seen.add(c);list.push(c)}}
+  return {opts:shuf(list).map(v=>({v,html:fmt(v),cls})),ans:correct};
+}
+const key=(n,d)=>n+'/'+d;
+const unkey=k=>k.split('/').map(Number);
+
+const GEN={
+ read(){
+  const kind=pick(['pie','bar']),d=kind==='pie'?R(2,8):R(3,10),k=R(1,d-1),col=pick(COLORS);
+  const white=Math.random()<.25,n=white?d-k:k;
+  const c=[key(d-n,d),key(n,d+1),key(d,n),key(n,Math.max(2,d-1)),key(n+1,d),key(Math.max(1,n-1),d)].filter(x=>{const[a,b]=unkey(x);return a>0&&b>1&&x!==key(n,d)});
+  const m=mcOpts(key(n,d),c,v=>F(...unkey(v)));
+  return {world:'read',tag:'קוראות ציורים',type:'mc',...m,
+   html:`<p class="qtext">איזה שבר מהשלם ${white?'<u>לא</u> צבוע':'צבוע'}?</p><div class="pic">${shape(kind,d,k,col)}</div>`,
+   ex:`השלם מחולק ל-${d} חלקים שווים (המכנה = ${d}), ו-${n} מהם ${white?'לא צבועים':'צבועים'} (המונה = ${n}). כלומר ${F(n,d)} – ${words(Math.min(n,d),d)}${n>d?'':''}.`};
+ },
+ parts(){
+  const kind=pick(['pie','bar']),d=R(2,10),col=pick(COLORS);
+  const c=Object.keys(SING).map(Number).filter(x=>x!==d);
+  const m=mcOpts(d,c,v=>SING[v],'w');
+  return {world:'read',tag:'קוראות ציורים',type:'mc',...m,
+   html:`<p class="qtext">השלם מחולק לחלקים שווים. איך קוראים לכל חלק?</p><div class="pic">${shape(kind,d,1,col)}</div>`,
+   ex:`יש ${d} חלקים שווים, אז כל חלק הוא ${F(1,d)} – <b>${SING[d]}</b>.`};
+ },
+ shade(){
+  const kind=pick(['pie','bar']),d=kind==='pie'?R(3,8):R(4,10),n=R(1,d),col=pick(COLORS);
+  return {world:'read',tag:'צובעות',type:'shade',d,n,kind,col,
+   html:`<p class="qtext">צבעי ${F(n,d)} מהשלם. לחצי על החלקים!</p><div class="pic" id="shadeBox">${shape(kind,d,0,col,true)}</div>`,
+   ex:`המכנה ${d} אומר שיש ${d} חלקים, והמונה ${n} אומר לצבוע ${n} מהם.`};
+ },
+ toWords(){
+  const d=R(2,10),n=R(1,d);
+  const alts=[[d===n?n-1||1:n,d],[n,d===10?9:d+1],[n,Math.max(2,d-1)],[Math.min(10,n+1),d],[Math.max(1,n-1),d]].filter(([a,b])=>a<=b&&b>=2&&b<=10&&!(a===n&&b===d));
+  if(n<=10&&d>=n&&n>=2&&n<=10)alts.push([d<=10&&n>=2?Math.min(d,n):1,n]);
+  for(let i=0;i<6;i++){const b=R(2,10);alts.push([Math.min(b,Math.random()<.5?n:R(1,b)),b])}
+  const c=alts.filter(([a,b])=>a<=b&&b>=2).map(([a,b])=>key(a,b));
+  const m=mcOpts(key(n,d),c,v=>words(...unkey(v)),'w');
+  return {world:'words',tag:'מילים ומספרים',type:'mc',...m,
+   html:`<p class="qtext">איך קוראים לשבר הזה?</p><div class="pic">${F(n,d,'xl')}</div>`,
+   ex:`המכנה ${d} = ${PL[d]} (חלק אחד: ${SING[d]}), והמונה ${n} – כמה חלקים. ${F(n,d)} = <b>${words(n,d)}</b>.`};
+ },
+ toNum(){
+  const d=R(2,10),n=R(1,d);
+  return {world:'words',tag:'מילים ומספרים',type:'input',fields:['n','d'],ans:[n,d],
+   html:`<p class="qtext">כתבי במספרים: <b>${words(n,d)}</b></p>`,
+   ex:`"${words(n,d)}": המילה ${n===1?SING[d]:PL[d]} מספרת לכמה חלקים חילקו (המכנה ${d}), והמספר לפניה – כמה לקחנו (המונה ${n}). ${F(n,d)}`};
+ },
+ riddle(){
+  const t=R(0,5);let txt,n,d,ex;
+  if(t===0){d=R(5,10);const k=R(1,d-1);n=d-k;txt=`המכנה שלי הוא ${d}, והמונה שלי קטן ממנו ב-${k}.`;ex=`מונה = ${d} פחות ${k} = ${n}.`}
+  else if(t===1){d=pick([2,4,6,8,10,12]);n=d/2;txt=`אני שבר ששווה לחצי, והמכנה שלי הוא ${d}.`;ex=`חצי = המונה הוא חצי מהמכנה: חצי מ-${d} הוא ${n}.`}
+  else if(t===2){n=R(1,7);const k=R(1,5);d=n+k;txt=`המונה שלי הוא ${n}, והמכנה שלי גדול ממנו ב-${k}.`;ex=`מכנה = ${n} ועוד ${k} = ${d}.`}
+  else if(t===3){n=R(2,12);d=n;txt=`אני שבר השווה ל-1 שלם, והמונה שלי הוא ${n}.`;ex=`שבר ששווה לשלם – המונה והמכנה שווים: ${n} ו-${n}.`}
+  else if(t===4){d=R(2,6);n=2*d;txt=`אני שבר ששווה ל-2 שלמים, והמכנה שלי הוא ${d}.`;ex=`בכל שלם יש ${d} חלקים, ובשני שלמים יש ${d}+${d} = ${n} חלקים.`}
+  else{d=R(2,8);const k=R(1,d);n=d+k;txt=`המכנה שלי הוא ${d}, והמונה שלי גדול ממנו ב-${k}.`;ex=`מונה = ${d} ועוד ${k} = ${n}. זה שבר גדול מ-1!`}
+  return {world:'riddle',tag:'חידה',type:'input',fields:['n','d'],ans:[n,d],
+   html:`<p class="qtext">🕵️‍♀️ ${txt}<br>מי אני?</p>`,ex:`${ex} התשובה: ${F(n,d)}`};
+ },
+ one(){
+  const t=R(0,2),d=R(2,12);let n;
+  if(t===0)n=R(1,d-1);else if(t===1)n=d;else n=R(d+1,d*2+1);
+  const lab=['קטן מ-1','שווה ל-1','גדול מ-1'];
+  return {world:'one',tag:'מחסן השברים',type:'mc',ans:t,opts:[0,1,2].map(v=>({v,html:lab[v],cls:'w'})),three:true,
+   html:`<p class="qtext">לאיזה מדף שייך השבר?</p><div class="pic">${F(n,d,'xl')}</div>`,
+   ex:t===0?`המונה (${n}) קטן מהמכנה (${d}) – לא לקחנו את כל החלקים, אז השבר <b>קטן מ-1</b>.`:t===1?`המונה והמכנה שווים – לקחנו את כל החלקים, שלם אחד בדיוק: <b>שווה ל-1</b>.`:`המונה (${n}) גדול מהמכנה (${d}) – לקחנו יותר חלקים ממה שיש בשלם אחד: <b>גדול מ-1</b>.`};
+ },
+ mixPic(){
+  const d=R(2,6),w=R(1,2),r=R(0,d-1),n=w*d+r,kind=d<=6&&Math.random()<.6?'pie':'bar',col=pick(COLORS);
+  return {world:'mixed',tag:'מספרים מעורבים',type:'input',fields:['n','d'],ans:[n,d],
+   html:`<p class="qtext">שלמים זהים, כל אחד מחולק ל-${d} חלקים. כתבי את השבר (הלא-מדומה) של החלקים הצבועים:</p>${wholes(n,d,kind,col)}`,
+   ex:`בכל שלם ${d} חלקים, אז המכנה ${d}. צבועים ${w>1?`${w} שלמים (${w*d} חלקים)`:`שלם אחד (${d} חלקים)`}${r?` ועוד ${r}`:''} = ${n} חלקים. ${F(n,d)} = ${MX(w,r,d)}`};
+ },
+ toMixed(){
+  const d=R(2,8),w=R(1,3),r=R(0,d-1),n=w*d+r;
+  const c=[[w+1,r],[w,d-r===r?(r+1)%d:d-r],[Math.max(0,w-1),r],[r,w],[w,0],[w+1,0]].filter(([a,b])=>b<d&&!(a===w&&b===r)&&!(a===0&&b===0)).map(([a,b])=>a+'|'+b);
+  const m=mcOpts(w+'|'+r,c,v=>{const[a,b]=v.split('|').map(Number);return MX(a,b,d)});
+  return {world:'mixed',tag:'מספרים מעורבים',type:'mc',...m,
+   html:`<p class="qtext">לאיזה מספר מעורב או שלם שווה השבר?</p><div class="pic">${F(n,d,'xl')}</div>`,
+   ex:`כמה פעמים ${d} נכנס ב-${n}? ${w} פעמים (${w}×${d}=${w*d})${r?`, ונשארים ${r} חלקים`:', ולא נשאר כלום'}. ${F(n,d)} = ${MX(w,r,d)}`};
+ },
+ toMixedIn(){
+  const d=R(2,6),w=R(1,3),r=R(1,d-1),n=w*d+r;
+  return {world:'mixed',tag:'מספרים מעורבים',type:'input',fields:['w','n','d'],ans:[w,r,d],
+   html:`<p class="qtext">המירי למספר מעורב: ${F(n,d)} = ?</p>`,
+   ex:`${w}×${d}=${w*d}, ועוד ${r} = ${n}. כלומר ${w} שלמים ו-${r} חלקים: ${MX(w,r,d)}`};
+ },
+};
+const BY_WORLD={read:['read','read','parts','shade'],words:['toWords','toNum'],riddle:['riddle'],one:['one'],mixed:['mixPic','toMixed','toMixedIn']};
+
+function buildSession(world){
+  const qs=[],sig=new Set();
+  let pool=world?BY_WORLD[world]:Object.values(BY_WORLD).flat();
+  let guard=0;
+  while(qs.length<10&&guard++<300){
+    let g;
+    if(!world){const w=WORLDS[qs.length%5].id;g=pick(BY_WORLD[w])}else g=pick(pool);
+    const q=GEN[g]();q.kind=g;const s=g+q.html;if(sig.has(s))continue;sig.add(s);qs.push(q);
+  }
+  return world?qs:shuf(qs);
+}
+
+/* ---------- storage + backend ---------- */
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const CFG=window.CONFIG||{};
+const DEMO=!CFG.SUPABASE_URL;
+const LIB_MISSING=!DEMO&&!window.supabase;
+const normU=u=>u.trim().toLowerCase();
+const hex=s=>[...new TextEncoder().encode(s)].map(b=>b.toString(16).padStart(2,'0')).join('');
+const emailOf=u=>'u'+hex(normU(u))+'@'+(CFG.EMAIL_DOMAIN||'players.fractions-journey.app');
+const COLS=['#ff4f8b','#7b5cff','#4a90d9','#1fb37a','#f4a340','#e8615a'];
+const colorOf=s=>COLS[[...String(s)].reduce((a,c)=>a+c.charCodeAt(0),0)%COLS.length];
+const AVURL={};
+const safeUrl=u=>typeof u==='string'&&(u.startsWith('https://')||u.startsWith('data:image/jpeg'))?u:'';
+function avatar(p,cls=''){const u=safeUrl(AVURL[p.id]);return u?`<img class="av ${cls}" src="${esc(u)}" alt="">`:`<span class="av ${cls}" style="background:${colorOf(p.id)}">${esc((p.display_name||'?').trim().charAt(0)||'?')}</span>`}
+async function squarePhoto(file){
+  const url=URL.createObjectURL(file);
+  try{const img=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=url});
+    const s=Math.min(img.width,img.height),c=document.createElement('canvas');c.width=c.height=256;
+    c.getContext('2d').drawImage(img,(img.width-s)/2,(img.height-s)/2,s,s,0,0,256,256);
+    return await new Promise(ok=>c.toBlob(ok,'image/jpeg',.85));
+  }finally{URL.revokeObjectURL(url)}
+}
+const blobToData=b=>new Promise(ok=>{const r=new FileReader();r.onload=()=>ok(r.result);r.readAsDataURL(b)});
+const mapS=r=>({id:r.id,user_id:r.user_id,ts:typeof r.ts==='number'?r.ts:Date.parse(r.ts),world:r.world,score:+r.score||0,ok:+r.ok||0,per:r.per||{},kinds:r.kinds||{}});
+
+/* real backend: Supabase */
+const SB=!DEMO&&!LIB_MISSING?window.supabase.createClient(CFG.SUPABASE_URL,CFG.SUPABASE_ANON_KEY):null;
+const realApi={
+  async me(){const {data:{session}}=await SB.auth.getSession();if(!session)return null;
+    const {data,error}=await SB.from('profiles').select('id,username,display_name,avatar_path,invite_code').eq('id',session.user.id).maybeSingle();if(error)throw error;return data},
+  async signIn(u,p){const {error}=await SB.auth.signInWithPassword({email:emailOf(u),password:p});if(error)throw new Error('שם המשתמש או הסיסמה לא נכונים');
+    const me=await this.me();if(!me)throw new Error('המשתמש הזה לא סיים הרשמה');return me},
+  async usernameTaken(u){const {data,error}=await SB.rpc('username_taken',{u:normU(u)});if(error)throw new Error('אין חיבור לשרת – נסי שוב');return !!data},
+  async signUp(f){
+    const u=normU(f.u);
+    if(await this.usernameTaken(u))throw new Error('שם המשתמש הזה כבר תפוס – נסי שם אחר');
+    const {data:au,error:e2}=await SB.auth.signUp({email:emailOf(u),password:f.p});
+    if(e2)throw new Error(/password/i.test(e2.message)?'הסיסמה חלשה מדי – לפחות 6 תווים':'ההרשמה לא הצליחה: '+e2.message);
+    if(!au.session)throw new Error('ב-Supabase צריך לכבות את "Confirm email" (ראי הוראות)');
+    const {error:e4}=await SB.from('profiles').insert({id:au.user.id,username:u,display_name:f.name});if(e4)throw new Error('לא הצלחתי לשמור את הפרופיל');
+    if(f.photo){try{await this.setPhoto(f.photo,au.user.id)}catch(e){}}
+    let friend=null;if(f.invite){try{friend=await this.addFriend(f.invite)}catch(e){}}
+    return {me:await this.me(),friend};
+  },
+  async signOut(){await SB.auth.signOut()},
+  async setPhoto(blob,uid){const path=`${uid}/${Date.now()}.jpg`;
+    const {error}=await SB.storage.from('avatars').upload(path,blob,{contentType:'image/jpeg',upsert:true});if(error)throw error;
+    const {error:e2}=await SB.from('profiles').update({avatar_path:path}).eq('id',uid);if(e2)throw e2;return path},
+  async avatarUrls(ps){const paths=ps.map(p=>p.avatar_path).filter(Boolean);if(!paths.length)return {};
+    const {data}=await SB.storage.from('avatars').createSignedUrls(paths,3600);const by={};(data||[]).forEach(d=>{if(d.signedUrl)by[d.path]=d.signedUrl});
+    const o={};ps.forEach(p=>{if(by[p.avatar_path])o[p.id]=by[p.avatar_path]});return o},
+  async inviterName(c){const {data}=await SB.rpc('inviter_name',{c});return data||null},
+  async addFriend(c){const {data,error}=await SB.rpc('add_friend',{c});if(error)throw new Error('לא הצלחתי להוסיף');return data},
+  async removeFriend(id){const {error}=await SB.rpc('remove_friend',{fid:id});if(error)throw error},
+  async saveSession(r){const {error}=await SB.from('sessions').upsert({id:r.id,user_id:r.user_id,ts:new Date(r.ts).toISOString(),world:r.world,score:r.score,ok:r.ok,best_streak:r.bestStreak||0,per:r.per,kinds:r.kinds});if(error)throw error},
+  async mySessions(uid){const {data,error}=await SB.from('sessions').select('*').eq('user_id',uid).order('ts',{ascending:true}).limit(3000);if(error)throw error;return data.map(mapS)},
+  async circleData(since){const [p,s]=await Promise.all([SB.from('profiles').select('id,display_name,avatar_path'),SB.from('sessions').select('id,user_id,score,ts,world').gte('ts',new Date(since).toISOString()).limit(5000)]);
+    if(p.error)throw p.error;if(s.error)throw s.error;return {profiles:p.data,sessions:s.data.map(mapS)}},
+};
+
+/* demo backend: this device only, with sample friends */
+const CODE_A='ABCDEFGHJKMNPQRSTUVWXYZ23456789',newCode=()=>Array.from({length:6},()=>pick([...CODE_A])).join('');
+function seedDemo(){
+  const now=Date.now(),names=['נועה','מאיה','ליה','יעל','שירה'],codes=['NOA111','MAY222','LIA333','YAE444','SHI555'];
+  const users=names.map((n,i)=>({id:'demo'+i,username:'demo'+i,pw:null,display_name:n,avatar:null,invite_code:codes[i]}));
+  const friends=[];for(let i=0;i<5;i++)for(let j=i+1;j<5;j++)friends.push(['demo'+i,'demo'+j]);
+  const sessions=[],cl=v=>Math.max(0,Math.min(100,Math.round(v/10)*10));
+  users.forEach((u,i)=>{const skill=48+i*10;
+    for(let k=0,n=R(6,14);k<n;k++)sessions.push({id:`s${i}_${k}`,user_id:u.id,ts:now-R(1,13)*86400000-R(0,8)*3600000,world:pick(['mix','read','words','riddle','one','mixed']),score:cl(skill+R(-25,25)),ok:0,per:{},kinds:{}});
+    for(let k=0,n=R(1,3);k<n;k++)sessions.push({id:`t${i}_${k}`,user_id:u.id,ts:now-R(0,3)*1200000,world:'mix',score:cl(skill+R(-20,20)),ok:0,per:{},kinds:{}});
+  });
+  return {v:2,users,friends,sessions,cur:null};
+}
+const DD={get(){let d=store.get('fj_demo2',null);if(!d){d=seedDemo();store.set('fj_demo2',d)}return d},put(d){store.set('fj_demo2',d)}};
+const strip=u=>u&&({id:u.id,username:u.username,display_name:u.display_name,avatar_path:u.avatar?'a':null,invite_code:u.invite_code});
+const friendIds=(d,id)=>d.friends.filter(f=>f.includes(id)).map(f=>f[0]===id?f[1]:f[0]);
+const demoApi={
+  async me(){const d=DD.get();return strip(d.users.find(u=>u.id===d.cur))||null},
+  async signIn(u,p){const d=DD.get(),x=d.users.find(z=>z.username===normU(u)&&z.pw===p);if(!x)throw new Error('שם המשתמש או הסיסמה לא נכונים');d.cur=x.id;DD.put(d);return strip(x)},
+  async usernameTaken(u){return DD.get().users.some(z=>z.username===normU(u))},
+  async signUp(f){const d=DD.get(),u=normU(f.u);
+    if(d.users.some(z=>z.username===u))throw new Error('שם המשתמש הזה כבר תפוס – נסי שם אחר');
+    const x={id:'u'+Date.now(),username:u,pw:f.p,display_name:f.name,avatar:f.photo?await blobToData(f.photo):null,invite_code:newCode()};
+    d.users.push(x);d.cur=x.id;DD.put(d);
+    let friend=null;if(f.invite){try{friend=await this.addFriend(f.invite)}catch(e){}}
+    return {me:strip(x),friend}},
+  async signOut(){const d=DD.get();d.cur=null;DD.put(d)},
+  async setPhoto(blob,uid){const d=DD.get(),x=d.users.find(u=>u.id===uid);x.avatar=await blobToData(blob);DD.put(d)},
+  async avatarUrls(ps){const d=DD.get(),o={};ps.forEach(p=>{const x=d.users.find(u=>u.id===p.id);if(x&&x.avatar)o[p.id]=x.avatar});return o},
+  async inviterName(c){const x=DD.get().users.find(u=>u.invite_code===String(c).toUpperCase());return x?x.display_name:null},
+  async addFriend(c){const d=DD.get(),x=d.users.find(u=>u.invite_code===String(c).toUpperCase());if(!x||x.id===d.cur)throw new Error('לא הצלחתי להוסיף');
+    if(!friendIds(d,d.cur).includes(x.id))d.friends.push([d.cur,x.id]);DD.put(d);return x.display_name},
+  async removeFriend(id){const d=DD.get();d.friends=d.friends.filter(f=>!(f.includes(id)&&f.includes(d.cur)));DD.put(d)},
+  async saveSession(r){const d=DD.get();if(!d.sessions.some(s=>s.id===r.id))d.sessions.push(r);DD.put(d)},
+  async mySessions(uid){return DD.get().sessions.filter(s=>s.user_id===uid).map(mapS).sort((a,b)=>a.ts-b.ts)},
+  async circleData(since){const d=DD.get(),ids=new Set([d.cur,...friendIds(d,d.cur)]);
+    return {profiles:d.users.filter(u=>ids.has(u.id)).map(strip),sessions:d.sessions.filter(s=>ids.has(s.user_id)&&s.ts>=since).map(mapS)}},
+};
+const API=DEMO?demoApi:realApi;
+let ME=null,MYS=[];
+const GUEST={id:'guest',display_name:'אורחת',avatar_path:null,guest:true};
+/* ---------- add to home screen ---------- */
+const STANDALONE=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const UA=navigator.userAgent,IOS=/iPhone|iPad|iPod/.test(UA)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),ANDROID=/Android/.test(UA);
+let deferredPrompt=null;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredPrompt=e;updateInstall()});
+addEventListener('appinstalled',()=>{store.set('fj_pwa_hide',1);updateInstall()});
+function updateInstall(){const c=$('#installCard');if(!c)return;c.hidden=STANDALONE||!!store.get('fj_pwa_hide',0)||!(IOS||ANDROID||deferredPrompt)}
+function installSheet(){
+  const sh=document.createElement('div');sh.className='sheet';
+  const steps=IOS?`<ol><li>לוחצים על כפתור השיתוף <span class="kbd">⬆︎</span> (בתחתית Safari, או ליד שורת הכתובת)</li><li>גוללים ובוחרים <span class="kbd">הוספה למסך הבית</span></li><li>לוחצים <span class="kbd">הוסף</span> – ומופיע אייקון של מסע השברים</li></ol><p class="cap">אחרי שפותחים מהאייקון צריך להתחבר פעם אחת, ומשם נשארים מחוברות.</p>`
+    :`<ol><li>לוחצים על התפריט <span class="kbd">⋮</span> בפינה של הדפדפן</li><li>בוחרים <span class="kbd">הוספה למסך הבית</span> או <span class="kbd">התקנת אפליקציה</span></li><li>מאשרים – ומופיע אייקון של מסע השברים</li></ol>`;
+  sh.innerHTML=`<div role="dialog" aria-label="הוספה למסך הבית"><h2 style="margin-top:0">📲 מסע השברים במסך הבית</h2>${steps}<button class="big" id="shOk">הבנתי</button></div>`;
+  document.body.appendChild(sh);sh.onclick=e=>{if(e.target===sh||e.target.id==='shOk')sh.remove()};
+}
+$('#installGo').onclick=async()=>{if(deferredPrompt){deferredPrompt.prompt();const r=await deferredPrompt.userChoice;deferredPrompt=null;if(r.outcome==='accepted')store.set('fj_pwa_hide',1);updateInstall()}else installSheet()};
+$('#installX').onclick=()=>{store.set('fj_pwa_hide',1);updateInstall()};
+function toast(t){const e=document.createElement('div');e.className='toast';e.textContent=t;document.body.appendChild(e);setTimeout(()=>e.remove(),2800)}
+
+/* ---------- sound ---------- */
+let ac;
+function tone(fs,dur=.12){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();fs.forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain();o.type='triangle';o.frequency.value=f;o.connect(g);g.connect(ac.destination);const t=ac.currentTime+i*dur;g.gain.setValueAtTime(.18,t);g.gain.exponentialRampToValueAtTime(.001,t+dur*1.6);o.start(t);o.stop(t+dur*1.7)})}catch(e){}}
+const sGood=()=>tone([660,880,1100]),sBad=()=>tone([300,220],.16),sWin=()=>tone([523,659,784,1047,1319],.11);
+function confetti(n=70){
+  const cols=['#ff4f8b','#7b5cff','#4a90d9','#6cc35a','#f4a340','#ffd23f'];
+  for(let i=0;i<n;i++){const e=document.createElement('i');e.className='conf';e.style.left=Math.random()*100+'vw';e.style.background=pick(cols);e.style.animationDuration=(1.6+Math.random()*1.8)+'s';e.style.animationDelay=Math.random()*.4+'s';document.body.appendChild(e);setTimeout(()=>e.remove(),4200)}
+}
+
+/* ---------- onboarding ---------- */
+function show(id){for(const s of ['auth','home','game','end'])$('#'+s).hidden=s!==id;$('#nav').hidden=id!=='home';document.body.classList.toggle('hasnav',id==='home');scrollTo(0,0)}
+const W={name:'',photo:null,invite:null,inviter:null};let wHist=[];
+function go(s,back){
+  document.querySelectorAll('#auth .step').forEach(x=>x.hidden=x.dataset.s!==s);
+  const el=document.querySelector(`#auth .step[data-s="${s}"]`);el.classList.remove('fwd','bwd');void el.offsetWidth;el.classList.add(back?'bwd':'fwd');
+  if(!back){if(wHist[wHist.length-1]!==s)wHist.push(s)}
+  const inp=el.querySelector('input:not([type=file])');if(inp)setTimeout(()=>inp.focus({preventScroll:true}),360);
+  scrollTo(0,0);
+}
+function startAuth(step='welcome'){wHist=[];show('auth');go(step)}
+function toRegister(){store.set('fj_mode','');ME=null;MYS=[];W.name='';W.photo=null;startAuth('name')}
+document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
+document.querySelectorAll('[data-back]').forEach(b=>b.onclick=()=>{wHist.pop();go(wHist[wHist.length-1]||'welcome',true)});
+$('#hero').innerHTML=pie(4,3,'var(--b)')+pie(3,2,'var(--g)')+pie(8,5,'var(--o)');
+const wAvatar=()=>{$('#wAv').outerHTML=W.photo?`<img id="wAv" class="av xl" src="${URL.createObjectURL(W.photo)}" alt="">`:`<span id="wAv" class="av xl" style="background:${colorOf(W.name)}">${esc(W.name.charAt(0)||'?')}</span>`};
+$('#nName').onclick=()=>{const n=$('#wName').value.trim();if(!n){$('#eName').textContent='איך קוראים לך?';return}$('#eName').textContent='';W.name=n;wAvatar();go('photo')};
+$('#wName').onkeydown=e=>{if(e.key==='Enter')$('#nName').click()};
+$('#wPhoto').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{W.photo=await squarePhoto(f);wAvatar();$('#nPhoto').textContent='יפה! הבא ←'}catch(err){$('#ePhoto').textContent='לא הצלחתי לקרוא את התמונה'}};
+$('#nPhoto').onclick=()=>go('creds');
+$('#skipPhoto').onclick=()=>{W.photo=null;wAvatar();go('creds')};
+async function busy(btn,fn){btn.disabled=true;const t=btn.textContent;btn.textContent='רגע…';try{await fn()}finally{btn.disabled=false;btn.textContent=t}}
+$('#fUp').onsubmit=e=>{e.preventDefault();const er=$('#upErr');er.textContent='';
+  const f={u:$('#upU').value,p:$('#upP').value,name:W.name,photo:W.photo,invite:W.invite};
+  if(!normU(f.u))return er.textContent='צריך שם משתמש';
+  if(/[\s@]/.test(normU(f.u)))return er.textContent='שם משתמש בלי רווחים';
+  if(f.p.length<6)return er.textContent='הסיסמה צריכה לפחות 6 תווים';
+  busy($('#fUp .big'),async()=>{try{const r=await API.signUp(f);ME=r.me;await loadMe();done(r.friend)}catch(err){er.textContent=err.message}})};
+function done(friend){
+  const box=$('#doneBox');
+  if(friend){box.innerHTML=`<div class="pair">${avatar(ME,'lg')}<span>🤝</span><span class="av lg" style="background:${colorOf(friend)}">${esc(friend.charAt(0))}</span></div>
+    <h1 id="dT"></h1><p class="sub">עכשיו תוכלו לראות איך הולך לכן בלוח החברות.</p><button class="big" id="dGo">יאללה לשחק! 🎲</button>`;
+    $('#dT').textContent=`את ו${friend} עכשיו חברות! 🎉`;}
+  else{box.innerHTML=`<div class="pair">${avatar(ME,'lg')}</div><h1 id="dT"></h1>
+    <p class="sub">המשחק כיפי יותר עם חברות: שלחי להן את הקישור שלך, וכשהן מצטרפות תראי איך הולך לכן.</p>
+    <button class="big" id="dInv" style="background:#25d366;box-shadow:0 6px 0 #149447">📨 להזמין חברות</button><p class="cap" id="dMsg"></p>
+    <button class="ghost wide" id="dGo">אחר כך – בואי נשחק</button>`;
+    $('#dT').textContent=`ברוכה הבאה, ${ME.display_name}! 🎉`;$('#dInv').onclick=()=>shareInvite($('#dMsg'));}
+  $('#dGo').onclick=()=>enter();
+  go('done');confetti(80);sWin();
+}
+$('#fIn').onsubmit=e=>{e.preventDefault();$('#inErr').textContent='';busy($('#fIn .big'),async()=>{
+  try{ME=await API.signIn($('#inU').value,$('#inP').value);let fr=null;if(W.invite){try{fr=await API.addFriend(W.invite)}catch(e){}}await enter();if(fr)toast(`${fr} נוספה לחברות שלך! 🎉`)}catch(err){$('#inErr').textContent=err.message}})};
+$('#guestBtn').onclick=()=>{store.set('fj_mode','guest');ME=GUEST;enter()};
+
+/* ---------- home ---------- */
+async function loadMe(){
+  if(ME.guest){MYS=store.get('fj_guest',[]).map(mapS);return}
+  const gs=store.get('fj_guest',[]);
+  if(gs.length){const left=[];for(const r of gs){try{await API.saveSession({...r,user_id:ME.id})}catch(e){left.push(r)}}store.set('fj_guest',left)}
+  store.set('fj_mode','');
+  try{MYS=await API.mySessions(ME.id)}catch(e){MYS=[]}
+  try{Object.assign(AVURL,await API.avatarUrls([ME]))}catch(e){}
+  const pend=store.get('fj_pending',[]).filter(r=>r.user_id===ME.id),left=[];
+  for(const r of pend){try{await API.saveSession(r)}catch(e){left.push(r)}}
+  store.set('fj_pending',store.get('fj_pending',[]).filter(r=>r.user_id!==ME.id).concat(left));
+  const have=new Set(MYS.map(s=>s.id));for(const r of pend)if(!have.has(r.id))MYS.push(r);
+}
+async function enter(){if(location.hash)history.replaceState(null,'',location.pathname);W.invite=null;if(!MYS.length||ME.guest)await loadMe();show('home');setPane('play');renderHome()}
+$('#guestReg').onclick=toRegister;
+$('#out').onclick=async()=>{if(ME&&ME.guest)return toRegister();try{await API.signOut()}catch(e){}ME=null;MYS=[];startAuth()};
+$('#mePhoto').onchange=async e=>{const f=e.target.files[0];if(!f||ME.guest)return;try{const b=await squarePhoto(f);await API.setPhoto(b,ME.id);ME=await API.me();delete AVURL[ME.id];Object.assign(AVURL,await API.avatarUrls([ME]));renderHome()}catch(err){}};
+function setPane(t){document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===t));for(const p of ['play','board','prog'])$('#pane-'+p).hidden=p!==t;scrollTo(0,0);
+  if(t==='board')loadBoard();if(t==='prog')renderProg()}
+document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>setPane(b.dataset.tab));
+
+function agg(list,field){const o={};for(const r of list)for(const [k,v] of Object.entries(r[field]||{})){const a=o[k]||(o[k]={ok:0,t:0});a.ok+=+v.ok||0;a.t+=+v.t||0}return o}
+const WN=id=>id==='mix'?'מיקס':(WORLDS.find(w=>w.id===id)||{name:'?'}).name;
+function renderHome(){
+  updateInstall();$('#meAv').innerHTML=avatar(ME);$('#meName').textContent=ME.display_name;$('#meGroup').textContent=ME.guest?'מתאמנת בלי הרשמה':'@'+ME.username;
+  $('#out').textContent=ME.guest?'הרשמה':'יציאה';$('#mePhoto').disabled=!!ME.guest;
+  $('#guestBoard').hidden=!ME.guest;$('#realBoard').hidden=!!ME.guest;
+  const per=agg(MYS,'per');
+  $('#worlds').innerHTML=WORLDS.map(w=>{const st=per[w.id]||{ok:0,t:0};const pc=st.t?Math.round(100*st.ok/st.t):0;
+    return `<button class="world" data-w="${w.id}">${w.icon}<b>${w.name}</b><small>${w.desc}</small><small>${st.t?`${pc}% הצלחה (${st.t} שאלות)`:'עוד לא שיחקת'}</small><span class="meter"><i style="width:${pc}%"></i></span></button>`}).join('');
+  const played=WORLDS.map(w=>({w,st:per[w.id]})).filter(x=>x.st&&x.st.t>=4).sort((a,b)=>a.st.ok/a.st.t-b.st.ok/b.st.t);
+  $('#tip').innerHTML=played.length&&played[0].st.ok/played[0].st.t<.85?`<div class="tip">💡 כדאי לתרגל עוד את <b>${played[0].w.name}</b> – <button style="text-decoration:underline;font-weight:600" data-w="${played[0].w.id}">לסשן בעולם הזה</button></div>`:'';
+  if(!ME.guest)$('#mylink').textContent=inviteLink();
+}
+function drawChart(){
+  const svg=$('#chart');if(!svg||!svg.clientWidth)return;
+  const L=MYS.slice(-30),W=svg.clientWidth,H=svg.clientHeight,pl=30,pr=10,pt=10,pb=12;
+  const x=i=>L.length<2?W/2:pr+(W-pl-pr)*i/(L.length-1),y=v=>pt+(H-pt-pb)*(1-v/100);
+  let g='';for(const v of [0,50,100])g+=`<line x1="${pr}" x2="${W-pl+4}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)" stroke-width="1"/><text x="${W-pl+8}" y="${y(v)+4}" font-size="12" fill="var(--mute)">${v}</text>`;
+  const avg=L.map((r,i)=>{const w=L.slice(Math.max(0,i-4),i+1);return w.reduce((a,b)=>a+b.score,0)/w.length});
+  if(L.length>1)g+=`<polyline fill="none" stroke="var(--acc2)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" points="${avg.map((v,i)=>x(i).toFixed(1)+','+y(v).toFixed(1)).join(' ')}"/>`;
+  g+=L.map((r,i)=>`<circle cx="${x(i).toFixed(1)}" cy="${y(r.score).toFixed(1)}" r="5" fill="var(--acc)" stroke="var(--card)" stroke-width="2"/>`).join('');
+  svg.innerHTML=g;
+}
+const chartRO=new ResizeObserver(drawChart);
+function renderProg(){
+  $('#progEmpty').hidden=MYS.length>0;$('#prog').hidden=!MYS.length;if(!MYS.length)return;
+  const M=MYS,per=agg(M,'per'),tq=M.length*10,tok=M.reduce((a,r)=>a+r.ok,0),days=new Set(M.map(r=>new Date(r.ts).toDateString())).size;
+  $('#tiles').innerHTML=[[M.length,'סשנים'],[tq,'שאלות'],[tq?Math.round(100*tok/tq)+'%':'–','הצלחה'],[days,'ימי תרגול']].map(([v,l])=>`<div class="tile"><b>${v}</b><small>${l}</small></div>`).join('');
+  $('#chartWrap').hidden=M.length<2;if(M.length>=2){chartRO.observe($('#chart'));drawChart()}
+  const half=Math.floor(M.length/2),E=agg(M.slice(0,half),'per'),Lt=agg(M.slice(half),'per');
+  $('#wstats').innerHTML=WORLDS.map(w=>{const st=per[w.id];if(!st||!st.t)return `<div class="wrow"><span>${w.name}</span><span></span><span class="tr">עוד לא</span></div>`;
+    const pc=Math.round(100*st.ok/st.t),e=E[w.id],l=Lt[w.id];let tr;
+    if(e&&l&&e.t>=5&&l.t>=5){const dl=Math.round(100*l.ok/l.t-100*e.ok/e.t);tr=dl>=5?`<span class="tr up">▲ ${dl}%</span>`:dl<=-5?`<span class="tr down">▼ ${-dl}%</span>`:'<span class="tr">יציב</span>'}else tr=`<span class="tr">${st.t} שאלות</span>`;
+    return `<div class="wrow"><span>${w.name}</span><span class="pc">${pc}%</span>${tr}<span class="bar2"><i style="width:${pc}%"></i></span></div>`}).join('')+`<p class="cap" style="margin-top:8px">החץ משווה את החצי האחרון של הסשנים לחצי הראשון.</p>`;
+  $('#hist').innerHTML=M.length?M.slice(-6).reverse().map(r=>{const dt=new Date(r.ts);return `<li><span>${esc(dt.toLocaleDateString('he-IL',{day:'numeric',month:'numeric'})+' '+dt.toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'}))} · ${esc(WN(r.world))}</span><span class="s">${r.score}/100</span></li>`}).join(''):'<li><span class="sub">כאן יופיעו הציונים שלך</span></li>';
+}
+
+/* ---------- friends board ---------- */
+let PERIOD='day',boardReq=0;
+document.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{PERIOD=b.dataset.p;document.querySelectorAll('[data-p]').forEach(x=>x.setAttribute('aria-pressed',x===b));loadBoard()});
+function since(p){if(p==='all')return 0;const d=new Date();d.setHours(0,0,0,0);if(p==='week')d.setDate(d.getDate()-d.getDay());return d.getTime()}
+let LASTP=[];
+async function loadBoard(){if(ME.guest)return;
+  const el=$('#board'),my=++boardReq;el.innerHTML='<p class="loading">טוען…</p>';
+  const s0=since(PERIOD),d30=new Date();d30.setHours(0,0,0,0);d30.setDate(d30.getDate()-29);
+  try{const g=await API.circleData(Math.min(s0,d30.getTime()));LASTP=g.profiles;renderFriends();
+    try{Object.assign(AVURL,await API.avatarUrls(g.profiles.filter(p=>!AVURL[p.id])))}catch(e){}
+    if(my===boardReq)renderBoard(g,s0)}
+  catch(e){if(my===boardReq)el.innerHTML='<p class="loading">לא הצלחתי לטעון את הלוח. נסי שוב בעוד רגע.</p>'}
+}
+const dayKey=ts=>{const d=new Date(ts);return d.getFullYear()+'-'+d.getMonth()+'-'+d.getDate()};
+function streakOf(list){const set=new Set(list.map(s=>dayKey(s.ts)));const d=new Date();if(!set.has(dayKey(d)))d.setDate(d.getDate()-1);let n=0;while(set.has(dayKey(d))){n++;d.setDate(d.getDate()-1)}return n}
+function dailyBlock(all){
+  const mineAll=all.filter(s=>s.user_id===ME.id).concat(MYS.filter(s=>!all.some(a=>a.id===s.id)));
+  const st=streakOf(mineAll),cnt={};for(const s of mineAll){const k=dayKey(s.ts);cnt[k]=(cnt[k]||0)+1}
+  const today=dayKey(Date.now()),playedToday=!!cnt[today];
+  const days=[];for(let i=13;i>=0;i--){const d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()-i);days.push({k:dayKey(d),l:'אבגדהוש'[d.getDay()]})}
+  const mx=Math.max(1,...days.map(d=>cnt[d.k]||0));
+  const msg=st===0?'עוד אין רצף – שחקי סשן היום כדי להתחיל!':playedToday?(st===1?'התחלת רצף היום! מחר ממשיכים 💪':'שיחקת היום – הרצף נמשך!'):'עוד לא שיחקת היום – סשן אחד שומר על הרצף.';
+  return `<div class="streakbox"><div class="flame">🔥 <b>${st}</b></div><p><b>${st===1?'יום אחד':st+' ימים'} ברצף</b><br>${msg}</p></div>
+  <div class="days" aria-label="כמה סשנים שיחקתי בכל יום, שבועיים אחרונים">${days.map(d=>{const c=cnt[d.k]||0;return `<div class="day${c?' on':''}${d.k===today?' t':''}"><span class="n">${c||''}</span><i style="height:${c?Math.max(10,78*c/mx):4}%"></i><small>${d.k===today?'היום':d.l}</small></div>`}).join('')}</div>
+  <p class="cap">הסשנים שלי בכל יום בשבועיים האחרונים</p><hr style="border:0;border-top:1px solid var(--line);margin:14px 0">`;
+}
+function renderBoard({profiles,sessions:all},s0){
+  const sessions=all.filter(s=>s.ts>=s0);
+  const stk={};for(const p of profiles)stk[p.id]=streakOf(all.filter(s=>s.user_id===p.id));
+  const label={day:'היום',week:'השבוע',all:'עד היום'}[PERIOD];
+  const bk=s=>Math.max(0,Math.min(100,Math.round(s/10)*10));
+  const mineS=sessions.filter(s=>s.user_id===ME.id),oth=sessions.filter(s=>s.user_id!==ME.id);
+  const avgOf=a=>Math.round(a.reduce((x,s)=>x+s.score,0)/a.length);
+  let you;
+  if(!sessions.length)you=`עוד אף אחת לא שיחקה ${label}. את יכולה להיות הראשונה!`;
+  else if(!mineS.length)you=`עוד לא שיחקת ${label} – שחקי סשן ותראי איפה את ממוקמת.`;
+  else if(!oth.length)you=`הממוצע שלך ${label}: <b>${avgOf(mineS)}</b>. החברות עוד לא שיחקו ${label}.`;
+  else{const a=avgOf(mineS),pc=Math.round(100*(oth.filter(s=>s.score<a).length+oth.filter(s=>s.score===a).length/2)/oth.length);
+    you=`הממוצע שלך ${label}: <b>${a}</b> · של החברות: ${avgOf(oth)}<br>הממוצע שלך גבוה מ-<b>${pc}%</b> מהסשנים של החברות`}
+  const B=[100,90,80,70,60,50,40,30,20,10,0].map(v=>({v,m:mineS.filter(s=>bk(s.score)===v).length,o:oth.filter(s=>bk(s.score)===v).length}));
+  const mx=Math.max(1,...B.map(b=>b.m+b.o));
+  const dist=sessions.length?`<b>כמה סשנים קיבלו כל ציון ${label}</b><div class="dist">${B.map(b=>`<div class="drow"><span>${b.v}</span><div class="dbar">${b.m?`<i class="m" style="width:${(85*b.m/mx).toFixed(1)}%"></i>`:''}${b.o?`<i class="o" style="width:${(85*b.o/mx).toFixed(1)}%"></i>`:''}<b>${b.m+b.o||''}</b></div></div>`).join('')}</div>
+    <div class="legend"><span><i style="background:var(--acc)"></i>הסשנים שלי</span><span><i style="background:light-dark(#cfc3f5,#4a3f7a)"></i>של החברות</span></div>`:'';
+  const by={};for(const s of sessions)(by[s.user_id]=by[s.user_id]||[]).push(s);
+  const rows=profiles.map(p=>{const a=by[p.id]||[];return {p,n:a.length,avg:a.length?avgOf(a):-1}}).filter(r=>r.n||r.p.id===ME.id).sort((a,b)=>b.avg-a.avg||b.n-a.n);
+  let rank=0,prev=null;
+  const nf=profiles.filter(p=>p.id!==ME.id).length;
+  const list=rows.map((r,i)=>{if(r.n&&r.avg!==prev){rank=i+1;prev=r.avg}const me=r.p.id===ME.id;
+    return `<div class="prow${me?' mine':''}"><span class="rk">${r.n?rank:''}</span>${avatar(r.p,'sm')}<span class="nm">${esc(r.p.display_name)}${me?' (את)':''}${stk[r.p.id]>=2?`<span class="fr2">🔥${stk[r.p.id]}</span>`:''}</span><span class="st">${r.n?`<b>${r.avg}</b> · ${r.n} ${r.n===1?'סשן':'סשנים'}`:'עוד לא שיחקה'}</span></div>`}).join('');
+  if(!nf){$('#board').innerHTML=`${dailyBlock(all)}<p class="youare" style="text-align:center">עוד אין לך חברות כאן 👭</p><p class="sub" style="text-align:center">שלחי לחברות את הקישור שלך (בכפתור למעלה). כשהן מצטרפות, הן יופיעו כאן ותראו איך הולך לכן.</p>`;return}
+  $('#board').innerHTML=`${dailyBlock(all)}<p class="youare">${you}</p>${dist}<h2 style="font-size:18px">מי שיחקה ${label}</h2>${list}<p class="cap" style="margin-top:10px">הסדר לפי ממוצע הציונים ${label}. 🔥 = ימים ברצף. יש לך ${nf===1?'חברה אחת':nf+' חברות'} כאן.</p>`;
+}
+const inviteLink=()=>`${location.origin}${location.pathname}#add-${ME.invite_code}`;
+const inviteText=()=>`${ME.display_name} מזמינה אותך להיות חברה שלה במסע השברים – משחק שברים שמשחקות ביחד! 🧩 לוחצים כאן: ${inviteLink()}`;
+async function shareInvite(msg){
+  const txt=inviteText();
+  if(navigator.share){try{await navigator.share({text:txt});return}catch(e){if(e&&e.name==='AbortError')return}}
+  let copied=false;try{await navigator.clipboard.writeText(txt);copied=true}catch(e){}
+  msg.innerHTML='';const s=document.createElement('span');s.textContent=copied?'ההזמנה הועתקה – אפשר להדביק בוואטסאפ. ':'';msg.appendChild(s);
+  const a=document.createElement('a');a.href='https://wa.me/?text='+encodeURIComponent(txt);a.target='_blank';a.rel='noopener';a.textContent='פתיחת וואטסאפ';a.style.fontWeight='700';msg.appendChild(a);
+}
+$('#share').onclick=()=>shareInvite($('#shareMsg'));
+function renderFriends(){
+  const fs=LASTP.filter(p=>p.id!==ME.id);$('#fmanage summary').textContent=`החברות שלי (${fs.length})`;
+  $('#flist').innerHTML=fs.length?fs.map(p=>`<div class="frow">${avatar(p,'sm')}<span class="n">${esc(p.display_name)}</span><button data-rm="${esc(p.id)}">הסרה</button></div>`).join(''):'<p class="sub" style="margin-top:10px">עוד אין חברות</p>';
+}
+$('#flist').addEventListener('click',async e=>{const b=e.target.closest('[data-rm]');if(!b)return;
+  if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='בטוחה? לחצי שוב';return}
+  try{await API.removeFriend(b.dataset.rm);toast('הוסרה מהחברות');loadBoard()}catch(err){toast('לא הצלחתי להסיר – נסי שוב')}});
+async function askAdd(code,name){
+  const box=$('#askBox');box.innerHTML=`<div class="ask"><b id="askT"></b><div class="row"><button id="askY" style="background:var(--acc);color:#fff">להוסיף ✓</button><button id="askN" style="background:var(--bg)">לא עכשיו</button></div></div>`;
+  $('#askT').textContent=`${name} מזמינה אותך להיות חברה שלה. להוסיף אותה?`;
+  $('#askN').onclick=()=>box.innerHTML='';
+  $('#askY').onclick=async()=>{try{const n=await API.addFriend(code);box.innerHTML='';toast(`${n} נוספה לחברות שלך! 🎉`);if(!$('#pane-board').hidden)loadBoard()}catch(e){toast('לא הצלחתי להוסיף – נסי שוב')}};
+}
+document.addEventListener('click',e=>{const w=e.target.closest('[data-w]');if(w&&!$('#home').hidden)start(w.dataset.w)});
+$('#go').onclick=()=>start(null);
+$('#progGo').onclick=()=>start(null);
+$('#quit').onclick=()=>{show('home');renderHome()};
+
+/* ---------- game ---------- */
+let S;
+function start(world){S={world,qs:buildSession(world),i:0,score:0,streak:0,best:0,res:[]};show('game');renderQ()}
+function renderDots(){$('#dots').innerHTML=S.qs.map((q,i)=>`<i class="${i<S.res.length?(S.res[i].ok?'ok':'bad'):i===S.i?'cur':''}"></i>`).join('');$('#streak').textContent=S.streak>=2?`🔥 ${S.streak}`:`⭐ ${S.score}`}
+function renderQ(){
+  const q=S.qs[S.i];renderDots();let body='';
+  if(q.type==='mc')body=`<div class="opts${q.three?' three':''}">${q.opts.map((o,i)=>`<button class="opt ${o.cls}" data-o="${i}">${o.html}</button>`).join('')}</div>`;
+  if(q.type==='input'){
+    const fr=`<div class="col"><button class="box" data-b="${q.fields.length-2}"></button><hr><button class="box" data-b="${q.fields.length-1}"></button></div>`;
+    body=`<div class="inp">${q.fields.length===3?'<button class="box whole" data-b="0"></button>':''}${fr}</div>
+    <p class="sub" style="text-align:center;font-size:14px;margin:-6px 0 10px">לוחצים על תיבה כדי לכתוב בה</p>
+    <div class="pad">${[1,2,3,4,5,6,7,8,9,0].map(n=>`<button data-k="${n}">${n}</button>`).join('')}</div>
+    <button class="big" id="chk" disabled>בדיקה ✓</button>`;
+  }
+  if(q.type==='shade')body=`<button class="big" id="chk">בדיקה ✓</button>`;
+  $('#qcard').innerHTML=`<span class="qtag">שאלה ${S.i+1} מתוך 10 · ${q.tag}</span>${q.html}${body}<div class="fb" id="fb"></div>`;
+  q.done=false;
+  if(q.type==='mc')document.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{if(q.done)return;const o=q.opts[+b.dataset.o];const ok=o.v===q.ans;b.classList.add(ok?'right':'wrong');if(!ok)document.querySelectorAll('.opt').forEach(x=>{if(q.opts[+x.dataset.o].v===q.ans)x.classList.add('right')});finish(ok,o.html)});
+  if(q.type==='input'){
+    q.vals=q.fields.map(()=> '');let cur=0;const boxes=[...document.querySelectorAll('.box')];
+    const paint=()=>{boxes.forEach(b=>{const i=+b.dataset.b;b.textContent=q.vals[i];b.classList.toggle('on',i===cur&&!q.done)});$('#chk').disabled=q.vals.some(v=>v==='')||q.done};
+    boxes.forEach(b=>b.onclick=()=>{if(q.done)return;cur=+b.dataset.b;paint()});
+    document.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{if(q.done)return;let v=q.vals[cur];if(v.length>=2)v='';q.vals[cur]=v==='0'?b.dataset.k:v+b.dataset.k;
+      if(q.vals[cur].length===2||(q.fields.length===3&&cur===0)){const nx=q.vals.findIndex(x=>x==='');if(nx>=0)cur=nx}paint()});
+    const pad=document.querySelector('.pad');const del=document.createElement('button');del.textContent='⌫';del.setAttribute('aria-label','מחיקה');del.style.gridColumn='span 5';del.onclick=()=>{if(q.done)return;q.vals[cur]=q.vals[cur].slice(0,-1);paint()};pad.appendChild(del);
+    $('#chk').onclick=()=>{if(q.done)return;const got=q.vals.map(Number);const ok=got.every((v,i)=>v===q.ans[i]);
+      const given=q.fields.length===3?MX(got[0],got[1],got[2]):F(got[0],got[1]);finish(ok,given)};
+    paint();
+  }
+  if(q.type==='shade'){
+    const on=new Set();
+    document.querySelectorAll('#shadeBox .seg').forEach(s=>s.onclick=()=>{if(q.done)return;const i=s.dataset.i;on.has(i)?on.delete(i):on.add(i);s.setAttribute('fill',on.has(i)?q.col:'var(--empty)');tone([400+on.size*60],.06)});
+    $('#chk').onclick=()=>{if(q.done)return;const ok=on.size===q.n;finish(ok,`צבעת ${on.size} חלקים`)};
+  }
+}
+function finish(ok,given){
+  const q=S.qs[S.i];q.done=true;
+  if(ok){S.score+=10;S.streak++;S.best=Math.max(S.best,S.streak);sGood();if(S.streak>=3)confetti(25)}else{S.streak=0;sBad()}
+  S.res.push({ok,world:q.world,kind:q.kind,q:q.html,given,ex:q.ex});
+  const chk=$('#chk');if(chk)chk.disabled=true;
+  const praise=pick(['מעולה!','וואו, נכון!','כל הכבוד!','בול!','את אלופה!','יש!']);
+  const fb=$('#fb');fb.className='fb show '+(ok?'good':'oops');
+  fb.innerHTML=`<h3>${ok?praise+(S.streak>=3?` 🔥 ${S.streak} ברצף!`:''):'אופס, לא הפעם 💜'}</h3><p class="ex">${q.ex}</p><button class="big next" id="nx">${S.i<9?'לשאלה הבאה ←':'לציון שלי 🏆'}</button>`;
+  renderDots();
+  $('#nx').onclick=()=>{S.i++;S.i<10?renderQ():end()};
+  $('#nx').scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+function end(){
+  const wid=S.world||'mix',wname=WN(wid);
+  const same=MYS.filter(r=>r.world===wid);
+  const prev=same.length?same[same.length-1].score:null,best=same.length?Math.max(...same.map(r=>r.score)):null;
+  const per={},kinds={};
+  for(const r of S.res){for(const [o,k] of [[per,r.world],[kinds,r.kind]]){const a=o[k]||(o[k]={ok:0,t:0});a.t++;if(r.ok)a.ok++}}
+  const rec={id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),user_id:ME.id,ts:Date.now(),world:wid,score:S.score,ok:S.res.filter(r=>r.ok).length,bestStreak:S.best,per,kinds};
+  MYS.push(rec);
+  let growth='';
+  if(prev===null)growth='זה הסשן הראשון שלך כאן – מעכשיו נראה איך את מתקדמת.';
+  else if(S.score>best)growth=`שיא חדש! הציון הכי גבוה שלך עד היום כאן היה ${best}.`;
+  else if(S.score>prev)growth=`עלית מ-${prev} ל-${S.score} מאז הפעם הקודמת.`;
+  else if(S.score===prev)growth=`בדיוק כמו בפעם הקודמת (${prev}).`;
+  else growth=`בפעם הקודמת היה ${prev}. הטעויות למטה הן בדיוק מה שכדאי לחזק.`;
+  const stars=S.score>=90?3:S.score>=70?2:S.score>=40?1:0;
+  const msg=S.score===100?'מושלם! 100 עגול!':S.score>=80?'עבודה מצוינת!':S.score>=60?'יפה מאוד, עוד קצת תרגול ואת שם!':'כל סשן מחזק אותך – בואי ננסה שוב!';
+  const wrong=S.res.filter(r=>!r.ok);
+  $('#end').innerHTML=`<div class="card"><p class="qtag" style="text-align:center;display:block">${esc(ME.display_name)} · ${wname}</p>
+   <div class="score">${S.score}</div><div class="stars">${'⭐'.repeat(stars)}${'☆'.repeat(3-stars)}</div>
+   <h2 style="text-align:center;margin-top:6px">${msg}</h2>
+   <p class="sub" style="text-align:center">${rec.ok} מתוך 10 נכונות · הרצף הכי ארוך: ${S.best}</p>
+   <p class="prize">${growth}</p><p class="cap" id="saveMsg" style="text-align:center">שומרת…</p>
+   <button class="big" id="again" style="margin-top:16px">🔁 עוד סשן</button>
+   <button class="big" id="boardb" style="margin-top:12px;background:var(--acc2);box-shadow:0 6px 0 #4b33b8">👭 איפה אני ביחס לחברות?</button>
+   <button class="big" id="homeb" style="margin-top:12px;background:var(--card);color:var(--ink);box-shadow:0 6px 0 var(--line)">🏠 לתפריט</button></div>
+   ${wrong.length?`<h2>בואי נראה מה היה קשה</h2><ul class="review card">${wrong.map(r=>`<li>${r.q.replace(/id="shadeBox"/g,'')}<p>התשובה שלך: ${r.given}</p><p><b>הסבר:</b> ${r.ex}</p></li>`).join('')}</ul>`:''}`;
+  show('end');if(S.score>=70){sWin();confetti(110)}
+  if(ME.guest){store.set('fj_guest',store.get('fj_guest',[]).concat([rec]));$('#saveMsg').textContent='נשמר במכשיר הזה. רוצה להשוות עם חברות? אפשר להירשם בכל רגע.'}
+  else API.saveSession(rec).then(()=>{$('#saveMsg').textContent='✓ נשמר'}).catch(()=>{store.set('fj_pending',store.get('fj_pending',[]).concat([rec]));$('#saveMsg').textContent='אין חיבור כרגע – הציון יישמר בכניסה הבאה'});
+  $('#again').onclick=()=>start(S.world);
+  $('#boardb').onclick=()=>{show('home');renderHome();setPane('board')};
+  $('#homeb').onclick=()=>{show('home');renderHome()};
+}
+async function boot(){
+  $('#demoBar').hidden=!DEMO;
+  $('#demoInv').onclick=async()=>{const d=DD.get();if(d.cur){const me=d.users.find(u=>u.id===d.cur);if(friendIds(d,d.cur).includes('demo0')){toast('נועה כבר חברה שלך – הסירי אותה ב"החברות שלי" כדי לנסות שוב');return}}location.hash='add-NOA111';location.reload()};
+  if(LIB_MISSING){startAuth('login');$('#inErr').textContent='אין חיבור לאינטרנט – נסי לרענן';return}
+  try{ME=await API.me()}catch(e){ME=null}
+  const m=/^#add-([A-Za-z0-9]{4,10})$/.exec(location.hash);let code=null,iname=null;
+  if(m){code=m[1].toUpperCase();try{iname=await API.inviterName(code)}catch(e){}}
+  if(ME){await enter();if(iname&&code!==ME.invite_code)askAdd(code,iname);return}
+  if(iname){W.invite=code;W.inviter=iname;
+    $('#invHead').hidden=false;$('#invAv').innerHTML=`<span class="av lg" style="background:${colorOf(iname)}">${esc(iname.charAt(0))}</span>`;
+    $('#invTxt').textContent=`${iname} מזמינה אותך לשחק איתה!`;$('#welS').textContent='נרשמים בשלושה צעדים קטנים, ומיד אתן חברות במשחק.';
+    startAuth();return}
+  if(store.get('fj_mode','')==='guest'){ME=GUEST;await enter();return}
+  startAuth();
+}
+boot();
+}
+</script>
+</body>
+</html>
